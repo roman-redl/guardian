@@ -25,13 +25,14 @@ export type Response = z.infer<typeof response>;
 
 export const config: RequestConfig = {
     method: 'PUT',
-    url: '/api/accounts',
+    url: 'http://localhost:8080/api/accounts',
     positiveSchema: response,
 };
 
-export const send = (params: Params) =>
-    request.send<Response>({
+export const send = (params: Params) => {
+    return request.send<Response>({
         ...config,
         url: `${config.url}/${params.id}`,
         body: JSON.stringify(params.body),
-    });
+    })
+};
