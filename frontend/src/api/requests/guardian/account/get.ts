@@ -15,6 +15,7 @@ const response = z.object({
     value: z.string(),
     secret: z.boolean(),
   })).nullable(),
+  note: z.string(),
   updated_at: z.string(),
   created_at: z.string(),
 });
