@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/romanzh1/guardian/backend/internal/models"
@@ -85,18 +86,43 @@ func (r Account) Delete(ctx context.Context, id string) error {
 	return nil
 }
 
-func (r Account) List(ctx context.Context) ([]models.Account, error) {
-	opts := options.Find().SetSort(bson.M{"name": 1})
+func (r Account) List(ctx context.Context, filter, sort string, page, limit int) ([]models.Account, error) {
+	findOptions := options.Find()
 
-	cursor, err := r.db.db.Collection("accounts").Find(ctx, bson.M{}, opts)
-	if err != nil {
-		return []models.Account{}, fmt.Errorf("find accounts: %w", err)
+	if page > 0 && limit > 0 {
+		findOptions.SetSkip(int64((page - 1) * limit))
+		findOptions.SetLimit(int64(limit))
 	}
 
-	accounts := make([]models.Account, 0)
+	if sort != "" {
+		sortOrder := 1
+		if strings.HasPrefix(sort, "-") {
+			sortOrder = -1
+			sort = strings.TrimPrefix(sort, "-")
+		}
+		findOptions.SetSort(bson.M{sort: sortOrder})
+	} else {
+		findOptions.SetSort(bson.M{"name": 1}) // Сортировка по умолчанию
+	}
 
+	filterQuery := bson.M{}
+	if filter != "" {
+		filterQuery = bson.M{
+			"$or": []bson.M{
+				{"name": bson.M{"$regex": filter, "$options": "i"}},
+				{"email": bson.M{"$regex": filter, "$options": "i"}},
+			},
+		}
+	}
+
+	cursor, err := r.db.db.Collection("accounts").Find(ctx, filterQuery, findOptions)
+	if err != nil {
+		return nil, fmt.Errorf("find accounts: %w", err)
+	}
+
+	accounts := []models.Account{}
 	if err := cursor.All(ctx, &accounts); err != nil {
-		return []models.Account{}, fmt.Errorf("get accounts: %w", err)
+		return nil, fmt.Errorf("get accounts: %w", err)
 	}
 
 	return accounts, nil

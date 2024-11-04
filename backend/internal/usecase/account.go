@@ -13,7 +13,7 @@ type accountRepository interface {
 	Read(ctx context.Context, id string) (models.EntireAccount, error)
 	Update(ctx context.Context, account models.EntireAccount) (models.EntireAccount, error)
 	Delete(ctx context.Context, id string) error
-	List(ctx context.Context) ([]models.Account, error)
+	List(ctx context.Context, filter, sort string, page, limit int) ([]models.Account, error) // Обновлено
 }
 
 type Account struct {
@@ -42,14 +42,13 @@ func (u Account) Delete(ctx context.Context, id string) error {
 	return u.repo.Delete(ctx, id)
 }
 
-func (u Account) List(ctx context.Context) ([]models.Account, error) {
-	res, err := u.repo.List(ctx)
+func (u Account) List(ctx context.Context, filter, sort string, page, limit int) ([]models.Account, error) {
+	res, err := u.repo.List(ctx, filter, sort, page, limit)
 	if err != nil {
 		return res, err
 	}
 
 	u.formIcons(res)
-
 	return res, nil
 }
 

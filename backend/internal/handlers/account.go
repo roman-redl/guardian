@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/render"
@@ -14,7 +15,7 @@ type accountUseCase interface {
 	Read(ctx context.Context, id string) (models.EntireAccount, error)
 	Update(ctx context.Context, account models.EntireAccount) (models.EntireAccount, error)
 	Delete(ctx context.Context, id string) error
-	List(ctx context.Context) ([]models.Account, error)
+	List(ctx context.Context, filter, sort string, page, limit int) ([]models.Account, error)
 }
 
 func (h Handlers) CreateAccount(w http.ResponseWriter, r *http.Request) {
@@ -48,10 +49,24 @@ func (h Handlers) GetAccount(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handlers) GetAccounts(w http.ResponseWriter, r *http.Request) {
-	accounts, err := h.account.List(r.Context())
+	filter := r.URL.Query().Get("filter")
+	sort := r.URL.Query().Get("sort")
+	pageStr := r.URL.Query().Get("page")
+	limitStr := r.URL.Query().Get("limit")
+
+	page, err := strconv.Atoi(pageStr)
+	if err != nil {
+		page = 1
+	}
+
+	limit, err := strconv.Atoi(limitStr)
+	if err != nil {
+		limit = 10
+	}
+
+	accounts, err := h.account.List(r.Context(), filter, sort, page, limit)
 	if err != nil {
 		h.handleError(w, r, err)
-
 		return
 	}
 
